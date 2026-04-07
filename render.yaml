@@ -1,0 +1,39 @@
+# render.yaml — deploy Semantic LLM Cache to Render free tier
+# https://render.com/docs/render-yaml-spec
+#
+# NOTE: Ollama cannot run on Render free tier (no GPU, 512MB RAM limit).
+# For demo deployment, the app runs without Ollama — cache hits still work,
+# misses return a placeholder response.
+# To use real LLM: run Ollama locally and point OLLAMA_BASE_URL to a tunnel.
+
+services:
+  - type: web
+    name: semantic-llm-cache
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: REDIS_URL
+        fromService:
+          name: slc-redis
+          type: redis
+          property: connectionString
+      - key: QDRANT_HOST
+        value: your-qdrant-host   # run Qdrant on fly.io free tier
+      - key: QDRANT_PORT
+        value: "6333"
+      - key: OLLAMA_BASE_URL
+        value: http://localhost:11434   # local tunnel or skip
+      - key: SIMILARITY_THRESHOLD
+        value: "0.92"
+      - key: CACHE_TTL_SECONDS
+        value: "3600"
+      - key: EMBEDDING_MODEL
+        value: all-MiniLM-L6-v2
+
+  - type: redis
+    name: slc-redis
+    plan: free
+    maxmemoryPolicy: allkeys-lru

@@ -1,0 +1,28 @@
+# fly.toml — deploy Semantic LLM Cache to Fly.io free tier
+# fly launch --no-deploy, then fly deploy
+# Free tier: 3 shared VMs, 256MB RAM each
+
+app = "semantic-llm-cache"
+primary_region = "sin"   # Singapore — closest to Bengaluru
+
+[build]
+
+[env]
+  SIMILARITY_THRESHOLD = "0.92"
+  CACHE_TTL_SECONDS    = "3600"
+  EMBEDDING_MODEL      = "all-MiniLM-L6-v2"
+  QDRANT_HOST          = "semantic-llm-cache-qdrant.fly.dev"
+  QDRANT_PORT          = "6333"
+  OLLAMA_BASE_URL      = "http://localhost:11434"
+
+[http_service]
+  internal_port = 8000
+  force_https   = true
+  auto_stop_machines  = true
+  auto_start_machines = true
+  min_machines_running = 0
+
+[[vm]]
+  memory = "512mb"
+  cpu_kind = "shared"
+  cpus = 1
